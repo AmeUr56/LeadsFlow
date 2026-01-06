@@ -1,0 +1,343 @@
+{
+  "name": "LeadsFlow",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "lead",
+        "options": {
+          "allowedOrigins": "*"
+        }
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        80,
+        0
+      ],
+      "id": "cff9b5c8-1ed2-47c0-a5b3-027ec81919cc",
+      "name": "Webhook",
+      "webhookId": "e3426327-5620-4310-ae28-ba93370f8fa2"
+    },
+    {
+      "parameters": {
+        "formTitle": "Lead",
+        "formDescription": "Lead Description",
+        "formFields": {
+          "values": [
+            {
+              "fieldLabel": "phone_number",
+              "fieldType": "number",
+              "placeholder": "Enter your phone number",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "name",
+              "placeholder": "Enter your name",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "product",
+              "placeholder": "Enter your product",
+              "requiredField": true
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.formTrigger",
+      "typeVersion": 2.3,
+      "position": [
+        80,
+        160
+      ],
+      "id": "308a6555-4354-4526-847c-441ab3ae153f",
+      "name": "On form submission",
+      "webhookId": "08c4f3af-0455-4bca-b6e3-34232d40eda0"
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "n8n-nodes-base.extractFromFile",
+      "typeVersion": 1.1,
+      "position": [
+        80,
+        320
+      ],
+      "id": "ca7df511-03df-463f-a6a1-464116f84b20",
+      "name": "Extract from File"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "00525ff1-ef01-44cf-a6a9-0b4ef717f093",
+              "leftValue": "={{ $json.phone_number }}",
+              "rightValue": 0,
+              "operator": {
+                "type": "number",
+                "operation": "exists",
+                "singleValue": true
+              }
+            },
+            {
+              "id": "a5f1eb4c-d9c1-4e4f-b8b3-0cdfd7358382",
+              "leftValue": "={{ $json.name }}",
+              "rightValue": "a",
+              "operator": {
+                "type": "string",
+                "operation": "startsWith"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        464,
+        176
+      ],
+      "id": "69b664be-ae1e-40bd-b07c-32b3d76df4d3",
+      "name": "If"
+    },
+    {
+      "parameters": {
+        "jsCode": "for (const item of $input.all()) {\n  if (typeof item.json === \"string\") {\n    item.json = item.json.toLowerCase().trim();\n  }\n}\n\nreturn $input.all();\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        304,
+        176
+      ],
+      "id": "61f836f0-c0fa-43ea-bf70-4a8cade68600",
+      "name": "Code in JavaScript"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.llm7.io/v1/chat/completions",
+        "sendHeaders": true,
+        "specifyHeaders": "json",
+        "jsonHeaders": "{\n  \"Authorization\": \"Bearer unused\",\n  \"Content-Type\": \"application/json\"\n}\n",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"model\": \"default\",\n  \"messages\": [\n    {\"role\": \"user\", \"content\": }\n  ]\n}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "position": [
+        880,
+        176
+      ],
+      "id": "ca16c538-0327-4b2b-af94-561ed308f034",
+      "name": "HTTP Request"
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "https://docs.google.com/spreadsheets/d/1qitGkMZAW7WdpQSVhvzXFYDpJbh_pHLgVdg9opDLmxY/edit?gid=0#gid=0",
+          "mode": "url"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Sheet1",
+          "mode": "name"
+        },
+        "columns": {
+          "mappingMode": "autoMapInputData",
+          "value": {},
+          "matchingColumns": [],
+          "schema": [],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        688,
+        176
+      ],
+      "id": "93c4e93f-5a6d-4e49-9c22-da28e8222437",
+      "name": "Append row in sheet",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "UDwL8o61EvBjEPfN",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "errorMessage": "Data is invalid"
+      },
+      "type": "n8n-nodes-base.stopAndError",
+      "typeVersion": 1,
+      "position": [
+        576,
+        352
+      ],
+      "id": "e7b242ab-b33e-4e8f-b5b4-f47fa3df8684",
+      "name": "Stop and Error"
+    },
+    {
+      "parameters": {
+        "sendTo": "ame.4x0@gmail.com",
+        "subject": "n8n workflow test",
+        "emailType": "text",
+        "message": "={{ $('Code in JavaScript').item.json }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        1120,
+        96
+      ],
+      "id": "774d6d50-e830-44c3-aca3-f80e80f1a9c7",
+      "name": "Send a message",
+      "webhookId": "5b4c01cf-ece3-4af5-9a79-766af8ce9285",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "ywlZb6LqYz8Tx0t6",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "resource": "messages-api",
+        "options_message": {}
+      },
+      "type": "n8n-nodes-evolution-api-en.evolutionApi",
+      "typeVersion": 1,
+      "position": [
+        1120,
+        288
+      ],
+      "id": "1f030dde-d2de-4238-9096-562f04b242d1",
+      "name": "Send text",
+      "disabled": true
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "On form submission": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Extract from File": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript": {
+      "main": [
+        [
+          {
+            "node": "If",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If": {
+      "main": [
+        [
+          {
+            "node": "Append row in sheet",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Stop and Error",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTTP Request": {
+      "main": [
+        [
+          {
+            "node": "Send a message",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Send text",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Append row in sheet": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "f2de02c3-6aa3-43b8-bae9-e98ee69fc526",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "f261c0d9816b8684fa2e488dc695f13895b15f1f65dec650351db5b38ff0bf84"
+  },
+  "id": "X8NXFPhcRYL5M1Xv",
+  "tags": []
+}
